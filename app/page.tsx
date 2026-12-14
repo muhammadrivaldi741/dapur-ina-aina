@@ -1,69 +1,306 @@
-import Image from "next/image";
 
-export default function Home() {
+import Link from "next/link";
+import db from "@/lib/db";
+import { getAdminSession } from "@/lib/auth";
+
+type ProductCount = {
+  jumlah: number;
+};
+
+type StockCount = {
+  jumlah: number;
+};
+
+type TransactionCount = {
+  jumlah: number;
+};
+
+type SalesTotal = {
+  total: number | null;
+};
+
+export default async function Home() {
+  const session =
+    await getAdminSession();
+
+  let jumlahProduk = 0;
+  let jumlahStok = 0;
+  let jumlahTransaksi = 0;
+  let totalPenjualan = 0;
+
+  if (session) {
+    const [productRows] =
+      await db.query(`
+        SELECT COUNT(*) AS jumlah
+        FROM produk
+      `);
+
+    const [stockRows] =
+      await db.query(`
+        SELECT COALESCE(
+          SUM(stok),
+          0
+        ) AS jumlah
+        FROM produk
+      `);
+
+    const [transactionRows] =
+      await db.query(`
+        SELECT COUNT(*) AS jumlah
+        FROM transaksi
+        WHERE status = 'lunas'
+      `);
+
+    const [salesRows] =
+      await db.query(`
+        SELECT COALESCE(
+          SUM(total),
+          0
+        ) AS total
+        FROM transaksi
+        WHERE status = 'lunas'
+      `);
+
+    jumlahProduk =
+      Number(
+        (
+          productRows as ProductCount[]
+        )[0]?.jumlah ?? 0
+      );
+
+    jumlahStok =
+      Number(
+        (
+          stockRows as StockCount[]
+        )[0]?.jumlah ?? 0
+      );
+
+    jumlahTransaksi =
+      Number(
+        (
+          transactionRows as TransactionCount[]
+        )[0]?.jumlah ?? 0
+      );
+
+    totalPenjualan =
+      Number(
+        (
+          salesRows as SalesTotal[]
+        )[0]?.total ?? 0
+      );
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main className="min-h-screen bg-gray-100">
+      {/* Hero */}
+      <section className="bg-gray-900 px-8 py-20 text-white">
+        <div className="mx-auto max-w-7xl">
+          <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-gray-400">
+            Sistem Informasi Restoran
           </p>
+
+          <h1 className="text-5xl font-bold">
+            Dapur Ina Aina
+          </h1>
+
+          <p className="mt-5 max-w-2xl text-lg text-gray-300">
+            Sistem pengolahan transaksi restoran
+            untuk mengelola pesanan pelanggan,
+            pembayaran, produk, stok, dan laporan
+            transaksi.
+          </p>
+
+          <div className="mt-8 flex flex-wrap gap-4">
+            <Link
+              href="/transaksi"
+              className="rounded-lg bg-white px-6 py-3 font-semibold text-gray-900 hover:bg-gray-200"
+            >
+              Mulai Transaksi
+            </Link>
+
+            {session && (
+              <Link
+                href="/produk"
+                className="rounded-lg border border-gray-600 px-6 py-3 font-semibold hover:bg-gray-800"
+              >
+                Kelola Produk
+              </Link>
+            )}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      {/* Dashboard Admin */}
+      {session && (
+        <section className="px-8 py-10">
+          <div className="mx-auto max-w-7xl">
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold">
+                Dashboard Admin
+              </h2>
+
+              <p className="mt-1 text-gray-500">
+                Ringkasan data sistem restoran.
+              </p>
+            </div>
+
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {/* Produk */}
+              <div className="rounded-xl bg-white p-6 shadow">
+                <p className="text-sm font-medium text-gray-500">
+                  Total Produk
+                </p>
+
+                <p className="mt-2 text-3xl font-bold">
+                  {jumlahProduk}
+                </p>
+
+                <Link
+                  href="/produk"
+                  className="mt-4 inline-block text-sm font-semibold text-blue-600 hover:underline"
+                >
+                  Kelola produk →
+                </Link>
+              </div>
+
+              {/* Stok */}
+              <div className="rounded-xl bg-white p-6 shadow">
+                <p className="text-sm font-medium text-gray-500">
+                  Total Stok
+                </p>
+
+                <p className="mt-2 text-3xl font-bold">
+                  {jumlahStok}
+                </p>
+
+                <Link
+                  href="/produk"
+                  className="mt-4 inline-block text-sm font-semibold text-blue-600 hover:underline"
+                >
+                  Lihat stok →
+                </Link>
+              </div>
+
+              {/* Transaksi */}
+              <div className="rounded-xl bg-white p-6 shadow">
+                <p className="text-sm font-medium text-gray-500">
+                  Transaksi Lunas
+                </p>
+
+                <p className="mt-2 text-3xl font-bold">
+                  {jumlahTransaksi}
+                </p>
+
+                <Link
+                  href="/laporan"
+                  className="mt-4 inline-block text-sm font-semibold text-blue-600 hover:underline"
+                >
+                  Lihat laporan →
+                </Link>
+              </div>
+
+              {/* Penjualan */}
+              <div className="rounded-xl bg-white p-6 shadow">
+                <p className="text-sm font-medium text-gray-500">
+                  Total Penjualan
+                </p>
+
+                <p className="mt-2 text-2xl font-bold">
+                  Rp{" "}
+                  {totalPenjualan.toLocaleString(
+                    "id-ID"
+                  )}
+                </p>
+
+                <Link
+                  href="/laporan"
+                  className="mt-4 inline-block text-sm font-semibold text-blue-600 hover:underline"
+                >
+                  Lihat transaksi →
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Fitur */}
+      <section className="px-8 py-16">
+        <div className="mx-auto max-w-7xl">
+          <h2 className="mb-8 text-3xl font-bold">
+            Fitur Sistem
+          </h2>
+
+          <div className="grid gap-6 md:grid-cols-3">
+            {/* Transaksi */}
+            <Link
+              href="/transaksi"
+              className="rounded-xl bg-white p-6 shadow transition hover:-translate-y-1 hover:shadow-lg"
+            >
+              <div className="mb-4 text-3xl">
+                🛒
+              </div>
+
+              <h3 className="text-xl font-bold">
+                Transaksi
+              </h3>
+
+              <p className="mt-2 text-gray-500">
+                Pelanggan dapat memilih menu,
+                menentukan jumlah, dan melakukan
+                pembayaran.
+              </p>
+            </Link>
+
+            {/* Produk */}
+            <Link
+              href={
+                session
+                  ? "/produk"
+                  : "/login"
+              }
+              className="rounded-xl bg-white p-6 shadow transition hover:-translate-y-1 hover:shadow-lg"
+            >
+              <div className="mb-4 text-3xl">
+                📦
+              </div>
+
+              <h3 className="text-xl font-bold">
+                Produk & Stok
+              </h3>
+
+              <p className="mt-2 text-gray-500">
+                Admin dapat menambahkan produk dan
+                memperbarui stok makanan maupun
+                minuman.
+              </p>
+            </Link>
+
+            {/* Laporan */}
+            <Link
+              href={
+                session
+                  ? "/laporan"
+                  : "/login"
+              }
+              className="rounded-xl bg-white p-6 shadow transition hover:-translate-y-1 hover:shadow-lg"
+            >
+              <div className="mb-4 text-3xl">
+                📊
+              </div>
+
+              <h3 className="text-xl font-bold">
+                Laporan
+              </h3>
+
+              <p className="mt-2 text-gray-500">
+                Admin dapat melihat transaksi dan
+                billing yang telah tersimpan.
+              </p>
+            </Link>
+          </div>
         </div>
-      </main>
-    </div>
+      </section>
+    </main>
   );
 }
